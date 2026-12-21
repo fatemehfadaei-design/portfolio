@@ -86,7 +86,6 @@ function runLoaderProgress() {
   }
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // short clean hold, then fade
   setTimeout(finish, prefersReduced ? 400 : 1400);
 }
 
@@ -142,8 +141,6 @@ function initCursorGlow() {
 
 
 function initTheme() {
-  // data-theme lives on <html>; the inline head script has already applied the
-  // saved theme — here we only keep the controls in sync with reality.
   const isLight = rootEl.getAttribute('data-theme') === 'light';
   if (themeSwitch) themeSwitch.checked = isLight;
 }
@@ -157,7 +154,6 @@ function toggleTheme() {
   showToast(next === 'light' ? 'تم روشن فعال شد' : 'تم تاریک فعال شد');
 }
 
-/* 4kw ripple — vanilla port of the jQuery wave */
 function initRipples() {
   document.querySelectorAll('[data-ripples]').forEach(el => {
     el.addEventListener('pointerdown', e => {
@@ -179,7 +175,6 @@ function initRipples() {
   });
 }
 
-/* 4kw snackbar toast */
 let toastTimer = null;
 function showToast(message) {
   if (!snackbar) return;
@@ -191,7 +186,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => snackbar.classList.remove('show'), 3100);
 }
 
-/* 4kw floating scroll-to-top */
 function initToTop() {
   if (!toTopBtn) return;
   const update = () => {
@@ -333,7 +327,7 @@ function initSkills() {
 }
 
 function initMagnetic() {
-  // kept for compatibility — no-op in clean design
+
 }
 
 
@@ -425,7 +419,6 @@ function filterByCategory(category, isInitial = false) {
     }
   });
 
-  // Smooth filter: keep layout stable, fade items
   portfolioItems.forEach(item => {
     const match = item.dataset.category === category;
     const pending = portfolioHideTimers.get(item);
@@ -437,7 +430,6 @@ function filterByCategory(category, isInitial = false) {
     if (match) {
       item.hidden = false;
       item.classList.remove('is-filtered-out');
-      // force reflow then show
       void item.offsetWidth;
       item.classList.add('is-filtered-in');
       const img = item.querySelector('.portfolio-img-wrap img');
@@ -493,10 +485,9 @@ function initTypewriter() {
   let deleting = false;
   let timeoutId = null;
   let isPaused = false;
-  let cycle = 0; // increases hold each full pass
+  let cycle = 0; 
 
   function currentHold() {
-    // base * 2^min(cycle, 4)  → 2.2s, 4.4s, 8.8s, 17.6s, 35s max
     const factor = Math.pow(2, Math.min(cycle, 4));
     return TYPEWRITER_HOLD_MS * factor;
   }
@@ -513,7 +504,6 @@ function initTypewriter() {
         timeoutId = setTimeout(tick, TYPEWRITER_TYPE_MS);
         return;
       }
-      // finished typing — hold, then delete
       timeoutId = setTimeout(() => {
         deleting = true;
         tick();
@@ -521,7 +511,6 @@ function initTypewriter() {
       return;
     }
 
-    // deleting
     if (ci > 0) {
       ci--;
       el.textContent = word.slice(0, ci);
@@ -529,10 +518,9 @@ function initTypewriter() {
       return;
     }
 
-    // finished deleting — next word
     deleting = false;
     wi = (wi + 1) % TYPEWRITER_WORDS.length;
-    if (wi === 0) cycle++; // completed a full loop of all words
+    if (wi === 0) cycle++; 
     ci = 0;
     timeoutId = setTimeout(tick, TYPEWRITER_SWAP_MS);
   }
@@ -540,7 +528,6 @@ function initTypewriter() {
   function startTypewriter() {
     isPaused = false;
     if (timeoutId) clearTimeout(timeoutId);
-    // resume from current state rather than hard reset
     timeoutId = setTimeout(tick, TYPEWRITER_START_MS);
   }
 
@@ -740,8 +727,6 @@ function initCatKeyboard() {
   });
 }
 
-
-/* Footer hairline glow follows the cursor — 4kw #footer --footer-x behavior */
 function initFooterBeam() {
   const section = document.querySelector('.contact-section');
   if (!section) return;
@@ -753,7 +738,6 @@ function initFooterBeam() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Scroll restoration
   if ('scrollRestoration' in window.history) {
     window.history.scrollRestoration = 'manual';
   }
