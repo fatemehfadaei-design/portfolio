@@ -5,7 +5,7 @@ const SLIDER_INTERVAL_MS = 4200;
 const HEADER_SCROLL_PX = 20;
 const PORTFOLIO_FADE_MS = 560;
 const NEW_BADGE_WINDOW_DAYS = 7;
-const LIGHTBOX_CLOSE_MS = 560; 
+const LIGHTBOX_CLOSE_MS = 320;
 
 const TYPEWRITER_WORDS = ['طراح گرافیک', 'دیزاینر بصری', 'خلاق و متفاوت'];
 const TYPEWRITER_TYPE_MS = 75;
@@ -18,12 +18,14 @@ const SKILL_CIRCUMFERENCE = 326.725;
 
 
 const body = document.body;
+const rootEl = document.documentElement;
 const siteHeader = document.getElementById('siteHeader');
 const themeToggle = document.getElementById('theme-toggle');
+const themeSwitch = document.getElementById('dark-light');
 const mobileThemeTgl = document.getElementById('mobileThemeToggle');
 const hamburger = document.getElementById('hamburger');
 const navMenu = document.getElementById('navMenu');
-const navLinks = document.querySelectorAll('.nav-menu a');
+const navLinks = document.querySelectorAll('.main-menu a');
 const catTabs = document.querySelectorAll('.cat-tab');
 const portfolioItems = document.querySelectorAll('.portfolio-item');
 const pageLoader = document.getElementById('pageLoader');
@@ -36,6 +38,8 @@ const revealEls = document.querySelectorAll('.reveal');
 const catTabsWrap = document.getElementById('catTabs');
 const catIndicator = document.getElementById('catTabIndicator');
 const catSticky = document.querySelector('.cat-tabs-sticky');
+const snackbar = document.getElementById('snackbar');
+const toTopBtn = document.getElementById('toTop');
 
 
 let scrollLockCount = 0;
@@ -68,36 +72,22 @@ function debounce(fn, ms = 100) {
 
 
 function runLoaderProgress() {
-  const loaderType = document.getElementById('loaderType');
-
-  if (!pageLoader || !loaderType) {
+  if (!pageLoader) {
     initSkills();
     return;
   }
 
   function finish() {
-    if (pageLoader && pageLoader.parentNode) {
-      pageLoader.remove();
-    }
-    initSkills();
+    pageLoader.classList.add('done');
+    setTimeout(() => {
+      if (pageLoader && pageLoader.parentNode) pageLoader.remove();
+      initSkills();
+    }, 480);
   }
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) {
-    setTimeout(finish, 900);
-    return;
-  }
-
-  setTimeout(() => {
-    loaderType.classList.add('charging');
-  }, 1000);
-
-  setTimeout(() => {
-    loaderType.classList.remove('charging');
-    loaderType.classList.add('exploding');
-  }, 1600);
-
-  setTimeout(finish, 2800);
+  // short clean hold, then fade
+  setTimeout(finish, prefersReduced ? 400 : 1400);
 }
 
 
@@ -152,27 +142,66 @@ function initCursorGlow() {
 
 
 function initTheme() {
-  const saved = localStorage.getItem('theme');
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-  if (saved === 'light') {
-    body.classList.remove('dark');
-  } else if (saved === 'dark') {
-    body.classList.add('dark');
-  } else {
-    prefersDark ? body.classList.add('dark') : body.classList.remove('dark');
-  }
+  // data-theme lives on <html>; the inline head script has already applied the
+  // saved theme — here we only keep the controls in sync with reality.
+  const isLight = rootEl.getAttribute('data-theme') === 'light';
+  if (themeSwitch) themeSwitch.checked = isLight;
 }
 
 function toggleTheme() {
-  const isDark = body.classList.contains('dark');
-  if (isDark) {
-    body.classList.remove('dark');
-    localStorage.setItem('theme', 'light');
-  } else {
-    body.classList.add('dark');
-    localStorage.setItem('theme', 'dark');
-  }
+  const isLight = rootEl.getAttribute('data-theme') === 'light';
+  const next = isLight ? 'dark' : 'light';
+  rootEl.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  if (themeSwitch) themeSwitch.checked = next === 'light';
+  showToast(next === 'light' ? 'تم روشن فعال شد' : 'تم تاریک فعال شد');
+}
+
+/* 4kw ripple — vanilla port of the jQuery wave */
+function initRipples() {
+  document.querySelectorAll('[data-ripples]').forEach(el => {
+    el.addEventListener('pointerdown', e => {
+      if (el.classList.contains('btn-disabled')) return;
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      const rect = el.getBoundingClientRect();
+      const dia = Math.min(rect.height, rect.width, 100);
+      const wave = document.createElement('span');
+      wave.className = 'ripplesWave';
+      wave.style.width = wave.style.height = dia + 'px';
+      wave.style.left = (e.clientX - rect.left - dia / 2) + 'px';
+      wave.style.top = (e.clientY - rect.top - dia / 2) + 'px';
+      const layer = document.createElement('span');
+      layer.className = 'ripples';
+      layer.appendChild(wave);
+      el.appendChild(layer);
+      wave.addEventListener('animationend', () => layer.remove(), { once: true });
+    });
+  });
+}
+
+/* 4kw snackbar toast */
+let toastTimer = null;
+function showToast(message) {
+  if (!snackbar) return;
+  snackbar.textContent = message;
+  snackbar.classList.remove('show');
+  void snackbar.offsetWidth;
+  snackbar.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => snackbar.classList.remove('show'), 3100);
+}
+
+/* 4kw floating scroll-to-top */
+function initToTop() {
+  if (!toTopBtn) return;
+  const update = () => {
+    toTopBtn.classList.toggle('show', window.scrollY > 420);
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+  toTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 }
 
 
@@ -215,6 +244,8 @@ function toggleMenu() {
 function initSimpleSlider() {
   const slides = document.querySelectorAll('.simple-slide');
   const dots = document.querySelectorAll('.simple-slider-dot');
+  const prevBtn = document.getElementById('sliderPrev');
+  const nextBtn = document.getElementById('sliderNext');
   if (slides.length < 2) return;
 
   let idx = 0;
@@ -232,9 +263,8 @@ function initSimpleSlider() {
     dots[idx]?.setAttribute('aria-selected', 'true');
   }
 
-  function next() {
-    show(idx + 1);
-  }
+  function next() { show(idx + 1); }
+  function prev() { show(idx - 1); }
 
   function start() {
     if (intervalId) clearInterval(intervalId);
@@ -255,6 +285,9 @@ function initSimpleSlider() {
     });
   });
 
+  prevBtn?.addEventListener('click', () => { prev(); start(); });
+  nextBtn?.addEventListener('click', () => { next(); start(); });
+
   const wrap = document.getElementById('simpleSlider')?.parentElement;
   wrap?.addEventListener('mouseenter', stop);
   wrap?.addEventListener('mouseleave', start);
@@ -267,24 +300,25 @@ function initSimpleSlider() {
 }
 
 
-function animateSkillCircle(el) {
+function animateSkillBar(el) {
   const percent = Number(el.dataset.percent) || 0;
-  const bar = el.querySelector('.skill-bar');
+  const fill = el.querySelector('.skill-fill');
   const label = el.querySelector('.skill-percent');
-  if (!bar || !label) return;
+  if (!fill || !label) return;
 
-  const offset = SKILL_CIRCUMFERENCE * (1 - percent / 100);
   requestAnimationFrame(() => {
-    bar.style.strokeDashoffset = String(offset);
+    fill.style.width = percent + '%';
   });
 
-  const duration = 1500;
+  const duration = 1100;
   let start = null;
 
   function step(ts) {
     if (start === null) start = ts;
     const p = Math.min((ts - start) / duration, 1);
-    label.textContent = Math.round(p * percent) + '%';
+    // ease out
+    const eased = 1 - Math.pow(1 - p, 3);
+    label.textContent = Math.round(eased * percent) + '%';
     if (p < 1) requestAnimationFrame(step);
   }
 
@@ -292,32 +326,48 @@ function animateSkillCircle(el) {
 }
 
 function initSkills() {
-  const circles = document.querySelectorAll('.skill-circle');
-  circles.forEach((c, i) => {
-    setTimeout(() => animateSkillCircle(c), i * 120);
+  const items = document.querySelectorAll('.skill-bar-item');
+  items.forEach((el, i) => {
+    setTimeout(() => animateSkillBar(el), i * 90);
   });
 }
 
-
 function initMagnetic() {
+  // kept for compatibility — no-op in clean design
+}
 
+
+function initScrollProgress() {
+  const bar = document.getElementById('scrollProgress');
+  if (!bar) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const update = () => {
+    const doc = document.documentElement;
+    const scrollTop = window.scrollY || doc.scrollTop;
+    const height = doc.scrollHeight - doc.clientHeight;
+    const progress = height > 0 ? Math.min(1, Math.max(0, scrollTop / height)) : 0;
+    bar.style.transform = `scaleX(${progress})`;
+  };
+
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', debounce(update, 100), { passive: true });
+  update();
+}
+
+
+function initPortfolioSpotlight() {
   if (isMobileViewport()) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const skillCircles = document.querySelectorAll('.skill-circle');
-
-  skillCircles.forEach(circle => {
-    circle.addEventListener('mousemove', (e) => {
-      const rect = circle.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-
-      const strength = 0.35; 
-      circle.style.transform = `translate(${x * strength}px, ${y * strength}px)`;
-    });
-
-    circle.addEventListener('mouseleave', () => {
-      circle.style.transform = 'translate(0, 0)';
-    });
+  portfolioItems.forEach(item => {
+    item.addEventListener('pointermove', (e) => {
+      const rect = item.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      item.style.setProperty('--mx', `${x}%`);
+      item.style.setProperty('--my', `${y}%`);
+    }, { passive: true });
   });
 }
 
@@ -375,43 +425,34 @@ function filterByCategory(category, isInitial = false) {
     }
   });
 
-  const toReveal = [];
-
+  // Smooth filter: keep layout stable, fade items
   portfolioItems.forEach(item => {
     const match = item.dataset.category === category;
     const pending = portfolioHideTimers.get(item);
-
     if (pending) {
       clearTimeout(pending);
       portfolioHideTimers.delete(item);
     }
 
     if (match) {
-      if (item.hidden) {
-        item.classList.add('hide');
-        item.hidden = false;
-        toReveal.push(item);
-        const img = item.querySelector('.portfolio-img-wrap img');
-        if (img) markImageLoaded(img);
-      } else {
-        item.classList.remove('hide');
-      }
-    } else if (!item.hidden) {
-      item.classList.add('hide');
+      item.hidden = false;
+      item.classList.remove('is-filtered-out');
+      // force reflow then show
+      void item.offsetWidth;
+      item.classList.add('is-filtered-in');
+      const img = item.querySelector('.portfolio-img-wrap img');
+      if (img) markImageLoaded(img);
+    } else {
+      item.classList.remove('is-filtered-in');
+      item.classList.add('is-filtered-out');
       const timer = setTimeout(() => {
-        item.hidden = true;
-      }, PORTFOLIO_FADE_MS);
+        if (item.classList.contains('is-filtered-out')) {
+          item.hidden = true;
+        }
+      }, 320);
       portfolioHideTimers.set(item, timer);
     }
   });
-
-  if (toReveal.length) {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        toReveal.forEach(i => i.classList.remove('hide'));
-      });
-    });
-  }
 
   refreshNewBadges(category);
 }
@@ -442,7 +483,6 @@ function initTypewriter() {
   const el = document.getElementById('typewriter');
   if (!el) return;
 
-
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     el.textContent = TYPEWRITER_WORDS[0];
     return;
@@ -453,51 +493,54 @@ function initTypewriter() {
   let deleting = false;
   let timeoutId = null;
   let isPaused = false;
+  let cycle = 0; // increases hold each full pass
+
+  function currentHold() {
+    // base * 2^min(cycle, 4)  → 2.2s, 4.4s, 8.8s, 17.6s, 35s max
+    const factor = Math.pow(2, Math.min(cycle, 4));
+    return TYPEWRITER_HOLD_MS * factor;
+  }
 
   function tick() {
     if (isPaused) return;
 
     const word = TYPEWRITER_WORDS[wi];
 
-    if (!deleting && ci <= word.length) {
+    if (!deleting) {
       el.textContent = word.slice(0, ci);
-      ci++;
-
-      if (ci > word.length) {
-        timeoutId = setTimeout(() => {
-          deleting = true;
-          tick();
-        }, TYPEWRITER_HOLD_MS);
+      if (ci < word.length) {
+        ci++;
+        timeoutId = setTimeout(tick, TYPEWRITER_TYPE_MS);
         return;
       }
-
-      timeoutId = setTimeout(tick, TYPEWRITER_TYPE_MS);
+      // finished typing — hold, then delete
+      timeoutId = setTimeout(() => {
+        deleting = true;
+        tick();
+      }, currentHold());
       return;
     }
 
-    if (deleting && ci >= 0) {
-      el.textContent = word.slice(0, ci);
+    // deleting
+    if (ci > 0) {
       ci--;
-
-      if (ci < 0) {
-        deleting = false;
-        wi = (wi + 1) % TYPEWRITER_WORDS.length;
-        ci = 0;
-        el.style.opacity = '.4';
-        timeoutId = setTimeout(() => {
-          el.style.opacity = '1';
-          tick();
-        }, TYPEWRITER_SWAP_MS);
-        return;
-      }
-
+      el.textContent = word.slice(0, ci);
       timeoutId = setTimeout(tick, TYPEWRITER_DELETE_MS);
+      return;
     }
+
+    // finished deleting — next word
+    deleting = false;
+    wi = (wi + 1) % TYPEWRITER_WORDS.length;
+    if (wi === 0) cycle++; // completed a full loop of all words
+    ci = 0;
+    timeoutId = setTimeout(tick, TYPEWRITER_SWAP_MS);
   }
 
   function startTypewriter() {
     isPaused = false;
     if (timeoutId) clearTimeout(timeoutId);
+    // resume from current state rather than hard reset
     timeoutId = setTimeout(tick, TYPEWRITER_START_MS);
   }
 
@@ -509,10 +552,11 @@ function initTypewriter() {
   startTypewriter();
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      pauseTypewriter();
-    } else {
-      startTypewriter();
+    if (document.hidden) pauseTypewriter();
+    else {
+      isPaused = false;
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(tick, 400);
     }
   });
 }
@@ -697,6 +741,17 @@ function initCatKeyboard() {
 }
 
 
+/* Footer hairline glow follows the cursor — 4kw #footer --footer-x behavior */
+function initFooterBeam() {
+  const section = document.querySelector('.contact-section');
+  if (!section) return;
+  section.addEventListener('mousemove', e => {
+    const rect = section.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    section.style.setProperty('--footer-x', x.toFixed(2) + '%');
+  }, { passive: true });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Scroll restoration
   if ('scrollRestoration' in window.history) {
@@ -706,10 +761,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initTheme();
   themeToggle?.addEventListener('click', toggleTheme);
+  themeSwitch?.addEventListener('change', toggleTheme);
   mobileThemeTgl?.addEventListener('click', () => {
     toggleTheme();
     if (isMobileViewport()) closeMenu();
   });
+
+  initRipples();
+  initToTop();
 
   initCursorGlow();
 
@@ -766,6 +825,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initCatKeyboard();
 
   initMagnetic();
+  initScrollProgress();
+  initPortfolioSpotlight();
+  initFooterBeam();
 });
 
 

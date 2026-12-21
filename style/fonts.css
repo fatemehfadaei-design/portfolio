@@ -1,35 +1,64 @@
+/* ─── Lahzeh — the only font family (full 9-weight range, Thin → Black) ─── */
 @font-face {
-  font-family: "IRANYekanX";
-  src: url("../fonts/IRANYekan-X/IRANYekanXFaNum-Light.woff2") format("woff2");
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-ExtraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Light.ttf") format("truetype");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "IRANYekanX";
-  src: url("../fonts/IRANYekan-X/IRANYekanXFaNum-Regular.woff2") format("woff2");
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "IRANYekanX";
-  src: url("../fonts/IRANYekan-X/IRANYekanXFaNum-Medium.woff2") format("woff2");
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Medium.ttf") format("truetype");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "IRANYekanX";
-  src: url("../fonts/IRANYekan-X/IRANYekanXFaNum-DemiBold.woff2") format("woff2");
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "IRANYekanX";
-  src: url("../fonts/IRANYekan-X/IRANYekanXFaNum-Bold.woff2") format("woff2");
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Bold.ttf") format("truetype");
   font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lahzeh";
+  src: url("../fonts/Lahzeh/Lahzeh-Black.ttf") format("truetype");
+  font-weight: 900;
   font-style: normal;
   font-display: swap;
 }
